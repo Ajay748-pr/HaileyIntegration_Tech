@@ -112,11 +112,11 @@ public sealed partial class QuinyxEmployeeUpdater(
     // Permanent          → jobData.employment.lastDayOfEmployment
     // ProbationaryPeriod → terms.endOfProbationaryPeriod
     // Unknown type or no date for the type → falls back to the employment's endDate.
-    private bool isActiveUser(HaileyDeatils details, EmploymentItem employment)
+    private DateOnly? isActiveUser(HaileyDeatils details, EmploymentItem employment)
     {
         var employmentType = employment.Terms?.EmploymentType;
         var normalizedType = employmentType?.Replace(" ", "").Replace("_", "").Replace("-", "").ToLowerInvariant();
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        
 
         DateOnly? endDate = normalizedType switch
         {
@@ -125,11 +125,8 @@ public sealed partial class QuinyxEmployeeUpdater(
             "probationaryperiod" or "probationary" => employment.Terms?.EndOfProbationaryPeriod,
             _ => null
         };
-        if (endDate.HasValue && endDate.Value <= today)
-        {
-            return false;
-        }
-        return true;
+      
+            return endDate;
     }
 
     private UpdateEmployee MapToQuinyxEmployee(HaileyDeatils src, string? unit)
@@ -156,7 +153,19 @@ public sealed partial class QuinyxEmployeeUpdater(
             
             extSectionId = unit,
         };
-        if (isActiveUser(src,src.HaileyEmployeeDetails.JobData.Employment.Employments.FirstOrDefault()))
+        
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        // Use the employment that ends last, not whichever one Hailey lists first.
+        var endDate = (src.HaileyEmployeeDetails.JobData.Employment.Employments ?? [])
+            .Where(e => e is not null)
+            .Select(e => isActiveUser(src, e))
+            .Max();
+        if (endDate.HasValue)
+        {
+            dest.leaveDate = endDate.Value.ToDateTime(TimeOnly.MinValue);
+            dest.leaveDateSpecified = true;
+        }
+        if (endDate.HasValue && endDate.Value >= today)
         {
             dest.active = 1;
             dest.activeSpecified = true;
@@ -192,11 +201,7 @@ public sealed partial class QuinyxEmployeeUpdater(
             dest.employedDate = employee.JobData.Employment.DateOfJoining.Value.ToDateTime(TimeOnly.MinValue);
             dest.employedDateSpecified = true;
         }
-        if (employee.JobData.Employment?.LastDayOfEmployment.HasValue == true)
-        {
-            dest.leaveDate = employee.JobData.Employment.LastDayOfEmployment.Value.ToDateTime(TimeOnly.MinValue);
-            dest.leaveDateSpecified = true;
-        }
+        
         return dest;
     }
 

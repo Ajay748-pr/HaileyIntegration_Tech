@@ -19,9 +19,13 @@ public sealed class QuinyxAgreementUpdater(
        
         var quinyxTemplates = await quinyxService.GetAgreementTemplatesAsync(ct: ct);
         var results = new List<SyncResult>();
-        foreach (var employment in details.HaileyEmployeeDetails.JobData?.Employment?.Employments ?? [])
+        // Oldest first, so the current employment is written last.
+        var employments = (details.HaileyEmployeeDetails.JobData?.Employment?.Employments ?? [])
+            .Where(e => e is not null)
+            .OrderBy(e => e.StartDate ?? DateOnly.MinValue);
+
+        foreach (var employment in employments)
         {
-            if (employment is null) continue;
 
             var quinyxAgreement = MapToQuinyxAgreement(details, employment, quinyxTemplates);
 
@@ -65,6 +69,7 @@ public sealed class QuinyxAgreementUpdater(
         var dest = new UpdateAgreementV2
         {
             badgeNo = details.HaileyEmployeeDetails.JobData?.General?.EmploymentNumber,
+            extAgreementId = employment.EmploymentId,
         };
         
         // Pick the salary whose history holds the most recent dated entry across all salaries.
@@ -154,9 +159,11 @@ public sealed class QuinyxAgreementUpdater(
             dest.expiresSpecified = true;
         }
 
-        if (details.HaileyEmployeeDetails.JobData?.Employment?.DateOfJoining.HasValue == true)
+        // The agreement starts when this employment starts, not on the date of joining.
+        var startDate = employment.StartDate ?? details.HaileyEmployeeDetails.JobData?.Employment?.DateOfJoining;
+        if (startDate.HasValue)
         {
-            dest.fromDate = details.HaileyEmployeeDetails.JobData.Employment.DateOfJoining.Value.ToDateTime(TimeOnly.MinValue);
+            dest.fromDate = startDate.Value.ToDateTime(TimeOnly.MinValue);
             dest.fromDateSpecified = true;
         }
 
