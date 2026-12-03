@@ -3,7 +3,6 @@ using HaileyIntegration.Tech.Models.Dto;
 using HaileyIntegration.Tech.Services.Downstream;
 using Microsoft.Extensions.Logging;
 using ServiceReference1;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace HaileyIntegration.Tech.Quinyx;
 
@@ -68,8 +67,7 @@ public sealed class QuinyxAgreementUpdater(
     {
         var dest = new UpdateAgreementV2
         {
-            badgeNo = details.HaileyEmployeeDetails.JobData?.General?.EmploymentNumber,
-            extAgreementId = employment.EmploymentId,
+            badgeNo = details.HaileyEmployeeDetails.JobData?.General?.EmploymentNumber
         };
         
         // Pick the salary whose history holds the most recent dated entry across all salaries.

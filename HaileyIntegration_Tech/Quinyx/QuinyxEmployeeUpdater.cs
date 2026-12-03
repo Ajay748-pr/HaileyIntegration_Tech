@@ -62,7 +62,20 @@ public sealed partial class QuinyxEmployeeUpdater(
             quinyxEmployee.staffCatSpecified = true;
         }
 
-        var result = await quinyxService.UpdateEmployeeAsync(quinyxEmployee, apiKey, ct);
+        // Look up the employee in Quinyx by badgeNo (Hailey employmentNumber) before updating.
+        var existingEmployee = await quinyxService.GetEmployeeAsync(employmentNumber, apiKey, ct);
+        if (existingEmployee is null)
+        {
+            logger.LogWarning(
+                "Employee with badgeNo={BadgeNo} not found in Quinyx;  ", employmentNumber);
+        }
+        else
+        {
+            quinyxEmployee.restId= existingEmployee.restId;
+            quinyxEmployee.restIdSpecified = true;
+
+        }
+            var result = await quinyxService.UpdateEmployeeAsync(quinyxEmployee, apiKey, ct);
 
         logger.LogInformation(
             "UpdateEmployee completed. Success={Success} EmployeeNumber={EmployeeNumber} Message={Message}",
@@ -165,14 +178,7 @@ public sealed partial class QuinyxEmployeeUpdater(
             dest.leaveDate = endDate.Value.ToDateTime(TimeOnly.MinValue);
             dest.leaveDateSpecified = true;
         }
-        if (endDate.HasValue && endDate.Value >= today)
-        {
-            dest.active = 1;
-            dest.activeSpecified = true;
-            dest.passive = 0;
-            dest.passiveSpecified = true;
-        }
-        else
+        if (endDate.HasValue && endDate.Value <= today)
         {
             dest.active = 0;
             dest.activeSpecified = true;
@@ -194,6 +200,10 @@ public sealed partial class QuinyxEmployeeUpdater(
         {
             dest.dateOfBirth = sensitive.DateOfBirth.Value.ToDateTime(TimeOnly.MinValue);
             dest.dateOfBirthSpecified = true;
+        }
+        else
+        {
+            dest.dateOfBirthSpecified = false;
         }
 
         if (employee.JobData.Employment?.DateOfJoining.HasValue == true)

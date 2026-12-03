@@ -40,6 +40,37 @@ public sealed class QuinyxService(HttpClient http, QuinyxOptions options, ILogge
         }
     }
 
+    // ─── GetEmployee ─────────────────────────────────────────────────────────
+    // Fetches the Quinyx employee for a given badge number.
+    // Used before UpdateEmployee to confirm the employee exists in Quinyx.
+    public async Task<Employee?> GetEmployeeAsync(string badgeNo, string apiKey, CancellationToken ct = default)
+    {
+        var client = new FlexForcePortTypeClient();
+        try
+        {
+            var response = await client.wsdlGetEmployeesAsync(apiKey, 0, 0, badgeNo, "");
+            await client.CloseAsync();
+
+            var employee = response?.@return?.FirstOrDefault();
+            if (employee == null)
+            {
+                logger.LogWarning("No employee found in Quinyx for badgeNo={BadgeNo}", badgeNo);
+                return null;
+            }
+
+            logger.LogInformation(
+                "Found Quinyx employee id={Id} for badgeNo={BadgeNo}", employee.id, badgeNo);
+
+            return employee;
+        }
+        catch (Exception ex)
+        {
+            client.Abort();
+            logger.LogError(ex, "GetEmployee threw for badgeNo={BadgeNo}", badgeNo);
+            throw;
+        }
+    }
+
     // ─── UpdateEmployee ───────────────────────────────────────────────────────
 
     public async Task<SyncResult> UpdateEmployeeAsync(UpdateEmployee employee, string apiKey, CancellationToken ct = default)

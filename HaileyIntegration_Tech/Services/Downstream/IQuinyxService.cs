@@ -10,6 +10,8 @@ public interface IQuinyxService
     public string quinyxGroups { get; set; }
     Task<SyncResult> UpdateEmployeeAsync(UpdateEmployee employee, string apiKey, CancellationToken ct = default);
 
+    Task<Employee?> GetEmployeeAsync(string badgeNo, string apiKey, CancellationToken ct = default);
+
     Task<int?> GetAgreementIdAsync(string badgeNo, string apiKey, CancellationToken ct = default);
 
     Task<SyncResult> UpdateAgreementAsync(
