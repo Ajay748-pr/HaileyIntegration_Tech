@@ -43,7 +43,7 @@ public sealed class SyncToQuinyxFunction(
             return bad;
         }
 
-        await SaveRequestBodyAsync(requestBody, haileyDeatils?.HaileyEmployeeDetails?.EmployeeId, ct);
+        //await SaveRequestBodyAsync(requestBody, haileyDeatils?.HaileyEmployeeDetails?.EmployeeId, ct);
 
         var employmentNumber = haileyDeatils?.HaileyEmployeeDetails?.JobData?.General?.EmploymentNumber;
         if (haileyDeatils?.HaileyEmployeeDetails is null || string.IsNullOrEmpty(employmentNumber))

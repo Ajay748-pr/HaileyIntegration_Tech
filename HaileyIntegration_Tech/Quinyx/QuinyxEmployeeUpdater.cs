@@ -10,6 +10,7 @@ namespace HaileyIntegration.Tech.Quinyx;
 
 public sealed partial class QuinyxEmployeeUpdater(
     IQuinyxService quinyxService,
+    IVismaService vismaService,
     ILogger<QuinyxEmployeeUpdater> logger)
 {
     [GeneratedRegex(@"[^0-9A-Za-z]")]
@@ -68,6 +69,16 @@ public sealed partial class QuinyxEmployeeUpdater(
         {
             logger.LogWarning(
                 "Employee with badgeNo={BadgeNo} not found in Quinyx;  ", employmentNumber);
+
+            // New employee: create the matching SUBACCOUNT segment value in Visma.
+            var dimensionRequest = MapToVismaDimensionRequest(details);
+            var vismaResult = await vismaService.SyncDimensionAsync(dimensionRequest, ct);
+            if (!vismaResult.Success)
+            {
+                logger.LogWarning(
+                    "Visma dimension sync failed for badgeNo={BadgeNo}: {ErrorCode} {Message}",
+                    employmentNumber, vismaResult.ErrorCode, vismaResult.Message);
+            }
         }
         else
         {
@@ -140,6 +151,30 @@ public sealed partial class QuinyxEmployeeUpdater(
         };
       
             return endDate;
+    }
+
+    private static VismaDimensionRequest MapToVismaDimensionRequest(HaileyDeatils src)
+    {
+        var employee = src.HaileyEmployeeDetails;
+        var firstName = employee.Personal?.General?.FirstName;
+        var lastName = employee.Personal?.General?.LastName;
+
+        return new VismaDimensionRequest
+        {
+            SegmentValues =
+            [
+                new VismaSegmentValue
+                {
+                    Operation = "Insert",
+                    Value = employee.JobData!.General!.EmploymentNumber!,
+                    Description = new VismaLocalizedValue { Value = $"{firstName} {lastName}" },
+                    Active = new VismaBooleanValue { Value = true }
+                }
+            ],
+            DimensionId = "SUBACCOUNT",
+            SegementId = 3,
+            Description = new VismaLocalizedValue { Value = "3" }
+        };
     }
 
     private UpdateEmployee MapToQuinyxEmployee(HaileyDeatils src, string? unit)

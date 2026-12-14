@@ -60,7 +60,7 @@ public class DeactivateUser
                 try
                 {
                     string jsonString = JsonSerializer.Serialize(employee);
-                    _integrationClient.SendDeactivateEmployeeAsync(jsonString, companyData);
+                    await _integrationClient.SendDeactivateEmployeeAsync(jsonString, companyData);
                     _logger.LogInformation("Deactivated employee {employeeId}.", employee.EmployeeId);
                 }
                 catch (HttpRequestException ex)

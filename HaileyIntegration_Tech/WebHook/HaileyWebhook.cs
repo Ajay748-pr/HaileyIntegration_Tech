@@ -73,22 +73,6 @@ public class HaileyWebhook
                     message,
                 });
             }
-            else if (caller == "newEmployee")
-            {
-                mangerId = await GetManagerEmployeeNumberAsync(mangerId, employeeId);
-                var message = "new information request sent for " + employeeId;
-                _logger.LogInformation(message);
-                var companyData = await _haileyClient.GetCompanyAsync();
-                _integrationClient.SendUpdateEmployeeAsync(employeeData, companyData, mangerId);
-                var companyList = companyData is not null
-                    ? JsonSerializer.Deserialize<HaileyCompany>(companyData) : null;
-                var logicAppInput = employeeData.TrimStart(new[] { '{' });
-                _integrationClient.SendLogicAppRequest("{\"departmentName\":\"" + companyList.Departments.FirstOrDefault(x => x.Id == departmentId).Name + "\"," + logicAppInput);
-                return new OkObjectResult(new
-                {
-                    message,
-                });
-            }
             else if (caller == "inactiveEmployee")
             {
                 var message = "inactive user.";

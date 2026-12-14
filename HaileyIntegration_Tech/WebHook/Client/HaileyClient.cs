@@ -106,9 +106,6 @@ public sealed class HaileyClient
             ) {
             return null;
         }
-        if (haileyDeatils?.JobData?.Employment?.DateOfJoining >= DateOnly.FromDateTime(DateTime.Today))//New employee
-            return "newEmployee";
-
         return "newInformation";
     }
 
