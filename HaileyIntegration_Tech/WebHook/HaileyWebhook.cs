@@ -94,6 +94,18 @@ public class HaileyWebhook
             _logger.LogError(ex, "Configuration or payload issue while processing webhook.");
             return new StatusCodeResult(StatusCodes.Status500InternalServerError);
         }
+        catch (DownstreamApiException ex) when (ex.StatusCode is { } status && (int)status >= 400 && (int)status < 500)
+        {
+            // Downstream rejected the data (e.g. 422 "No matching unit found"): a business/validation error,
+            // not a gateway failure. Pass its status and body through instead of masking it as 502.
+            _logger.LogWarning(ex, "Downstream API rejected the request with {StatusCode}.", (int)status);
+            return new ContentResult
+            {
+                StatusCode = (int)status,
+                Content = ex.ResponseBody,
+                ContentType = "application/json"
+            };
+        }
         catch (HttpRequestException ex)
         {
             _logger.LogError(ex, "External API call failed.");

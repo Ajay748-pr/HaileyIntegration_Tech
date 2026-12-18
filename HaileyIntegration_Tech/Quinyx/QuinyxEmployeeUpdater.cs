@@ -3,7 +3,7 @@ using HaileyIntegration.Tech.Models;
 using HaileyIntegration.Tech.Models.Dto;
 using HaileyIntegration.Tech.Services.Downstream;
 using Microsoft.Extensions.Logging;
-using ServiceReference1;
+using ProdQuinyxService;
 using System.Text.RegularExpressions;
 
 namespace HaileyIntegration.Tech.Quinyx;

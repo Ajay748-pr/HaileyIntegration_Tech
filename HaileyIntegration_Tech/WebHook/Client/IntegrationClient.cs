@@ -77,9 +77,21 @@ public sealed class IntegrationClient
         if (response.IsSuccessStatusCode) return;
 
         var body = await response.Content.ReadAsStringAsync();
-        throw new HttpRequestException(
+        throw new DownstreamApiException(
             $"Response status code does not indicate success: {(int)response.StatusCode} ({response.ReasonPhrase}). Body: {body}",
-            null,
-            response.StatusCode);
+            response.StatusCode,
+            body);
+    }
+}
+
+// Carries the downstream response body so the webhook can pass client errors (4xx) back to the caller.
+public sealed class DownstreamApiException : HttpRequestException
+{
+    public string? ResponseBody { get; }
+
+    public DownstreamApiException(string message, System.Net.HttpStatusCode statusCode, string? responseBody)
+        : base(message, null, statusCode)
+    {
+        ResponseBody = responseBody;
     }
 }
